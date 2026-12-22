@@ -1,42 +1,46 @@
 # pycmudict
+<!-- agent-hint
+covers: what pycmudict is, how to install it and one first run
+source: pycmudict/harvest/cmu_pronunciations.py, pyproject.toml
+generated: no
+verify: python ../.github/scripts/check_examples.py
+see: docs/index.md
+-->
 
-CMU Pronouncing Dictionary cross-reference bulk harvester grouped onto the
-[harvestkit](https://github.com/LeMetadatarr/harvestkit) resumable-harvest
-engine. Extracted from [metadatarr](https://github.com/TigreGotico/metadatarr)'s
-scraper collection into its own standalone package.
+pycmudict gives ARPAbet pronunciations for names that are in your datasets. It reads the names from `*.jsonl` files in one folder, finds them in the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict), and writes one row for each pronunciation.
 
-## Sources
+It is not a lookup library and not a grapheme-to-phoneme model. It has no call to look up one word, and it gives no pronunciation for a word that the dictionary does not hold.
 
-| Scraper | Registry name | Source |
-| --- | --- | --- |
-| `cmu_pronunciations` | `cmu_pronunciations` | CMU Pronouncing Dictionary, cross-referenced against sibling `*.jsonl` datasets in the output directory |
+You are responsible for the terms of the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict/blob/master/LICENSE).
 
 ## Install
 
-```bash
-pip install pycmudict
-# or, for the HuggingFace publisher (via harvestkit):
-pip install "pycmudict[hf]"
-# or, for Cloudflare-guarded sources:
-pip install "pycmudict[stealth]"
-```
-
-## Usage
+You need Python 3.11 or later. pycmudict is not on PyPI. Install from a clone.
 
 ```bash
-# list every registered scraper
-pycmudict-harvest --list
-
-# harvest one source (one-shot pass; scans sibling *.jsonl files in --output)
-pycmudict-harvest cmu_pronunciations --output ~/.cache/metadatarr/scrapers/
+git clone https://github.com/LeMetadatarr/pycmudict
+cd pycmudict
+uv venv
+source .venv/bin/activate
+uv pip install --prerelease=allow .
 ```
 
-Every scraper is a `harvestkit.engine.Source` subclass: checkpoint/dedup/
-pagination/throttle are handled by the shared engine, each module only
-answers `initial_cursor()` and `fetch(cursor)`. See
-[harvestkit](https://github.com/LeMetadatarr/harvestkit) for the full engine
-API.
+## Quickstart
+
+Put your datasets in one folder, then run the harvester on that folder. The first run downloads the dictionary into the folder.
+
+```bash
+pycmudict-harvest cmu_pronunciations --output data
+```
+
+## Documentation
+
+| Page | What you get there |
+| :--- | :--- |
+| [Documentation index](docs/index.md) | The reading order |
+| [Run a harvest](docs/harvest.md) | A full example, matching rules, options, errors and publication |
+| [Dataset fields](docs/dataset.md) | The fields of each row |
 
 ## License
 
-Apache-2.0
+Apache-2.0. This licence does not cover the dictionary.
