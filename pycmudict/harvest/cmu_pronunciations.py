@@ -6,26 +6,24 @@ ARPAbet phonemes), cross-referenced against all drug names collected by the
 single bulk download + cross-reference pass, not paginated, so it is modelled
 as one page: :meth:`fetch` returns ``(all_rows, None)``.
 
-Deviation: the engine's :meth:`~harvestkit.engine.Source.fetch`
-signature doesn't receive the output directory (only a cursor), but this
-scraper needs it to scan sibling datasets. :meth:`run` is overridden to stash
-it on ``self._output_dir`` before delegating to the engine loop — no other
-behaviour changes.
+The datasets can change between runs, so :meth:`run` uses no checkpoint: each
+run reads them all and replaces the output file.
 
 Schema per row:
   term, arpabet, variant_num, source_file
 
 Run it::
 
-    python -m harvestkit cmu_pronunciations [--output DIR]
+    pycmudict-harvest cmu_pronunciations [--output DIR] [--limit N]
 """
 from __future__ import annotations
 
 import json
 import re
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional
 
+from harvestkit.checkpoint import default_output_dir
 from harvestkit.engine import Source, register, run_cli
 
 CMU_URL = "https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict"
@@ -52,7 +50,8 @@ def _load_cmu(output_dir: Path) -> Dict[str, List[str]]:
     for line in cache.read_text("utf-8").splitlines():
         if line.startswith(";;;"):
             continue
-        parts = line.strip().split()
+        # Some entries end in a comment: "aalborg AO1 L B AO0 R G # place, danish"
+        parts = line.split(" #")[0].split()
         if len(parts) < 2:
             continue
         # Handle variant entries: ASPIRIN(1), ASPIRIN(2)
@@ -110,6 +109,21 @@ class CmuPronunciationsSource(Source):
     def initial_cursor(self) -> int:
         return 0
 
+    def run(self, output_dir: Optional[Path] = None, *, limit: int = 0) -> int:
+        """Write the pronunciations of the names that the datasets hold now,
+        at most ``limit`` rows. Returns the number of rows."""
+        output_dir = output_dir or default_output_dir()
+        output_dir.mkdir(parents=True, exist_ok=True)
+        self._output_dir = output_dir
+        rows, _ = self.fetch(self.initial_cursor())
+        if limit:
+            rows = rows[:limit]
+        path = output_dir / f"{self.name}.jsonl"
+        part = path.with_suffix(".jsonl.part")
+        part.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
+                        encoding="utf-8")
+        part.replace(path)
+        return len(rows)
 
     def map_row(self, name: str, arpabet: str, variant_num: int, source_file: str) -> dict:
         return {
@@ -123,10 +137,7 @@ class CmuPronunciationsSource(Source):
         if cursor is None:
             return [], None
 
-        output_dir = getattr(self, "_output_dir", None)
-        if output_dir is None:
-            from harvestkit.checkpoint import default_output_dir
-            output_dir = default_output_dir()
+        output_dir = getattr(self, "_output_dir", None) or default_output_dir()
         output_dir.mkdir(parents=True, exist_ok=True)
 
         cmu = _load_cmu(output_dir)
