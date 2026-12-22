@@ -40,6 +40,7 @@ def test_cmu_pronunciations_fetch_matches_and_compounds(tmp_path):
 
     src = CmuPronunciationsSource()
     src._output_dir = tmp_path
+    src.dict_file = tmp_path / "cmudict.dict"
     rows, cursor = src.fetch(0)
     assert cursor is None
     terms = {r["term"]: r for r in rows}
