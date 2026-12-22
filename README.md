@@ -11,14 +11,7 @@ pycmudict gives ARPAbet pronunciations for names that are in your datasets. It r
 
 It is not a lookup library and not a grapheme-to-phoneme model. It has no call to look up one word, and it gives no pronunciation for a word that the dictionary does not hold.
 
-## Terms of the dictionary
-
-The [licence of the dictionary](https://github.com/cmusphinx/cmudict/blob/master/LICENSE) says "Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved." and permits "Redistribution and use in source and binary forms, with or without modification", on these conditions:
-
-- "Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer. The contents of this file are deemed to be source code."
-- "Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution."
-
-The names come from your datasets, so their terms also apply to the rows.
+You are responsible for the terms of the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict/blob/master/LICENSE).
 
 ## Install
 

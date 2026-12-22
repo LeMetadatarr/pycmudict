@@ -91,13 +91,13 @@ uv pip install --prerelease=allow ".[hf]"
 python -m harvestkit.publish --name cmu_pronunciations --output data --dry-run
 ```
 
-An upload needs `--license`. Before you upload, make sure that the terms of each input dataset permit it. The dictionary licence is BSD-2-Clause, and its notice goes with the data:
+An upload needs `--license`. The dictionary licence is BSD-2-Clause:
 
 ```bash
 python -m harvestkit.publish --name cmu_pronunciations --output data --license bsd-2-clause --source-name "CMU Pronouncing Dictionary" --source-url https://github.com/cmusphinx/cmudict --attribution "Copyright (C) 1993-2015 Carnegie Mellon University. BSD-2-Clause."
 ```
 
-The command uploads a private dataset to `LeData/media-metadata-cmu-pronunciations`. Add the full licence text of the dictionary to that repository.
+The command uploads a private dataset to `LeData/media-metadata-cmu-pronunciations`.
 
 ---
 [← Prev](index.md) · [Home](index.md) · [Next →](dataset.md)
