@@ -11,7 +11,7 @@ see: dataset.md
 
 ## Example
 
-The harvester downloads `cmudict.dict` only when the folder does not hold that file. This example writes two dictionary lines and one dataset, so it needs no network.
+This example gives its own dictionary of two lines, so it needs no network. Without a dictionary file, the harvester downloads the CMU one.
 
 ```python
 import tempfile
@@ -20,12 +20,14 @@ from pathlib import Path
 from pycmudict.harvest.cmu_pronunciations import CmuPronunciationsSource
 
 folder = Path(tempfile.mkdtemp())
-(folder / "cmudict.dict").write_text(
+(folder / "words.dict").write_text(
     "aspirin AE1 S P R IH0 N\ncaffeine K AE0 F IY1 N\n"
 )
 (folder / "drugs.jsonl").write_text('{"generic_name": "Aspirin caffeine"}\n{"drug_name": "Caffeine"}\n')
 
-print(CmuPronunciationsSource().run(folder))
+source = CmuPronunciationsSource()
+source.dict_file = folder / "words.dict"
+print(source.run(folder))
 print((folder / "cmu_pronunciations.jsonl").read_text(), end="")
 ```
 
@@ -48,15 +50,16 @@ pycmudict-harvest cmu_pronunciations --output data
 | Option | Default | Effect |
 | :--- | :--- | :--- |
 | `--output DIR` | `~/.cache/metadatarr/scrapers` | Folder of the datasets, the dictionary and the rows |
-| `--delay SECS` | `0` | No effect: the harvester makes one download |
-| `--limit N` | `0` | No effect, see [issue 6](https://github.com/LeMetadatarr/pycmudict/issues/6) |
+| `--dict FILE` | the CMU dictionary | Dictionary file in the `cmudict.dict` format |
+| `--delay SECS` | `0` | No effect: the harvester makes one download at most |
+| `--limit N` | `0` (no limit) | Write at most `N` rows, see [Run again](#run-again) |
 | `-v` | off | Debug messages |
 
 `pycmudict-harvest cmu_pronunciations --help` lists the options.
 
 ## Which names it reads
 
-The harvester reads each `*.jsonl` file of the folder, but not its own output. It skips a line that is not JSON, without a message.
+The harvester reads each `*.jsonl` file of the folder, but not its own output. It skips empty lines. A line that is not a JSON object stops the run with a `ValueError` that names the file and the line.
 
 - These fields, when the value is a string: `generic_name`, `brand_name`, `nome_produto`, `pref_name`, `ingredient`, `trade_name`, `inn`, `drug_name`, `term`, `medicine_name`, `inn_common_name`, `active_substance`.
 - `synonyms`: a list of strings, or of objects with `name`.
@@ -74,11 +77,15 @@ The harvester skips dictionary words that contain a full stop, such as `a.m.`.
 
 ## Run again
 
-A completed run saves `cmu_pronunciations_checkpoint.json`, and a later run on the same folder writes no rows, also after you add datasets ([issue 5](https://github.com/LeMetadatarr/pycmudict/issues/5)). To read the datasets again, delete the checkpoint and `cmu_pronunciations.jsonl`, then run again. The downloaded dictionary stays, and the harvester does not update it.
+Each run reads the datasets again and replaces `cmu_pronunciations.jsonl` as a whole. There is no checkpoint. A run that fails or stops keeps the old file.
 
-## Download, proxy and errors
+A run with `--limit` does not replace a file that holds more rows than the run gives. It stops with a `ValueError`. Run without `--limit`, or give another `--output`.
 
-The download has a timeout of 60 seconds. It honours the `HTTP_PROXY` and `HTTPS_PROXY` variables. A network error or an HTTP error raises a `requests` exception, and the harvester saves no checkpoint.
+## Dictionary, proxy and errors
+
+The harvester keeps the download in the folder as `cmudict.dict`, and uses it again. It downloads again when that file holds 100,000 words or fewer. It does not look for a newer dictionary: delete the file to get one.
+
+The download has a timeout of 60 seconds. It honours the `HTTP_PROXY` and `HTTPS_PROXY` variables. A network error or an HTTP error raises a `requests` exception. A download with 100,000 words or fewer raises a `ValueError`. A file that you name with `--dict` can have any size, but it must hold an entry.
 
 The extra `stealth` has no effect on this harvester.
 

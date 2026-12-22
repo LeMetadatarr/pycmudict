@@ -24,5 +24,5 @@ The checker runs the Python examples of the README and the docs without network.
 ## Rules
 
 - Do not edit `version.py`.
-- Tests and examples write their own `cmudict.dict` file and make no download.
+- Tests and examples give their own dictionary file and make no download.
 - When you change the name fields or the matching, change `docs/harvest.md`. When you change `map_row`, change `docs/dataset.md`.
