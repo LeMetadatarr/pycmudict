@@ -52,6 +52,7 @@ pycmudict-harvest cmu_pronunciations --output data
 | `--output DIR` | `~/.cache/metadatarr/scrapers` | Folder of the datasets, the dictionary and the rows |
 | `--dict FILE` | the CMU dictionary | Dictionary file in the `cmudict.dict` format |
 | `--delay SECS` | `0` | No effect: the harvester makes one download at most |
+| `--refresh` | off | No effect, see [Run again](#run-again) |
 | `--limit N` | `0` (no limit) | Write at most `N` rows, see [Run again](#run-again) |
 | `-v` | off | Debug messages |
 
@@ -77,7 +78,9 @@ The harvester skips dictionary words that contain a full stop, such as `a.m.`.
 
 ## Run again
 
-Each run reads the datasets again and replaces `cmu_pronunciations.jsonl` as a whole. There is no checkpoint. A run that fails or stops keeps the old file.
+Each run reads the datasets again and replaces `cmu_pronunciations.jsonl` as a whole. There is no checkpoint. A run that fails or stops keeps the old file. `--refresh` does the same as a run without it.
+
+When the new output does not hold each row of the old file, the old file stays as `cmu_pronunciations.jsonl.kept-1`, or the next free number, with a warning. This occurs when a dataset loses names, or when the dictionary changes.
 
 A run with `--limit` does not replace a file that holds more rows than the run gives. It stops with a `ValueError`. Run without `--limit`, or give another `--output`.
 
