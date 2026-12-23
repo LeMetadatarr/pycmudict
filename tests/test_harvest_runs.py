@@ -145,3 +145,48 @@ def test_every_entry_of_the_dictionary_has_documented_phones_only(tmp_path):
     assert len(cmu) > 100_000
     assert [(word, arpabet) for word, variants in cmu.items() for arpabet in variants
             if not all(PHONE.fullmatch(p) for p in arpabet.split())] == []
+
+
+def _kept(folder, number):
+    path = folder / f"cmu_pronunciations.jsonl.kept-{number}"
+    return [json.loads(line)["term"] for line in path.read_text().splitlines()]
+
+
+def test_a_run_that_lacks_old_rows_keeps_the_old_file(folder, caplog):
+    _write(folder, "a.jsonl", {"generic_name": "aspirin"}, {"generic_name": "zinc"})
+    _run(folder)
+    (folder / "cmudict.dict").write_text("zinc Z IH1 NG K\n", encoding="utf-8")
+
+    _run(folder)
+
+    assert [r["term"] for r in _rows(folder)] == ["zinc"]
+    assert _kept(folder, 1) == ["aspirin", "aspirin", "zinc"]
+    assert "cmu_pronunciations.jsonl.kept-1" in caplog.text
+
+    (folder / "cmudict.dict").write_text("zinc Z IH1 NG\n", encoding="utf-8")
+    _run(folder)
+
+    assert _kept(folder, 1) == ["aspirin", "aspirin", "zinc"]
+    assert _kept(folder, 2) == ["zinc"]
+
+
+def test_a_run_with_every_old_row_keeps_no_file(folder):
+    _write(folder, "a.jsonl", {"generic_name": "aspirin"})
+    _run(folder)
+    _write(folder, "b.jsonl", {"generic_name": "zinc"})
+
+    _run(folder)
+
+    assert len(_rows(folder)) == 3
+    assert not list(folder.glob("*.kept-*"))
+
+
+def test_refresh(folder):
+    _write(folder, "a.jsonl", {"generic_name": "aspirin"}, {"generic_name": "zinc"})
+    _run(folder)
+    (folder / "a.jsonl").write_text('{"generic_name": "zinc"}\n')
+
+    _run(folder, "--refresh")
+
+    assert [r["term"] for r in _rows(folder)] == ["zinc"]
+    assert _kept(folder, 1) == ["aspirin", "aspirin", "zinc"]

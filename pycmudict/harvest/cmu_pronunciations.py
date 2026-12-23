@@ -7,7 +7,8 @@ single bulk download + cross-reference pass, not paginated, so it is modelled
 as one page: :meth:`fetch` returns ``(all_rows, None)``.
 
 The datasets can change between runs, so :meth:`run` uses no checkpoint: each
-run reads them all and replaces the output file.
+run reads them all and replaces the output file. When the new output lacks a row
+of the old file, the old file stays beside it.
 
 Schema per row:
   term, arpabet, variant_num, source_file
@@ -19,14 +20,17 @@ Run it::
 from __future__ import annotations
 
 import json
+import logging
 import re
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from harvestkit.checkpoint import default_output_dir
+from harvestkit.checkpoint import default_output_dir, set_aside
 from harvestkit.engine import Source, register, run_cli
 
 CMU_URL = "https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict"
+
+LOG = logging.getLogger(__name__)
 
 #: The CMU dictionary has more words than this.
 _MIN_WORDS = 100_000
@@ -149,12 +153,15 @@ class CmuPronunciationsSource(Source):
     def initial_cursor(self) -> int:
         return 0
 
-    def run(self, output_dir: Optional[Path] = None, *, limit: int = 0) -> int:
+    def run(self, output_dir: Optional[Path] = None, *, limit: int = 0,
+            refresh: bool = False) -> int:
         """Write the pronunciations of the names that the datasets hold now,
         at most ``limit`` rows. Returns the number of rows.
 
         A limited run does not replace an output with more rows. A dataset or a
-        dictionary that cannot be read raises and leaves the output.
+        dictionary that cannot be read raises and leaves the output. An output
+        that lacks a row of the old file keeps that file as ``.kept-N``.
+        Each run is a refresh, so ``refresh`` changes nothing.
         """
         output_dir = output_dir or default_output_dir()
         output_dir.mkdir(parents=True, exist_ok=True)
@@ -172,6 +179,12 @@ class CmuPronunciationsSource(Source):
         part = path.with_suffix(".jsonl.part")
         part.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
                         encoding="utf-8")
+        if path.exists():
+            old = {line for line in path.read_bytes().splitlines() if line.strip()}
+            if old - set(part.read_bytes().splitlines()):
+                kept = set_aside(path, "kept")
+                LOG.warning("the new output lacks rows of the old file, which is now %s",
+                            kept.resolve())
         part.replace(path)
         return len(rows)
 
